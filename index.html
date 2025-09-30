@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver's License PDF417 Scanner</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- ZXing Library for barcode decoding -->
+    <script type="text/javascript" src="https://unpkg.com/@zxing/library@latest/umd/index.min.js"></script>
+    <!-- jsPDF for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 bg-gradient-to-tr from-rose-50 to-teal-50 min-h-screen flex items-center justify-center p-4">
+
+    <div class="container mx-auto max-w-2xl">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-gray-800 tracking-tight">Driver's License Scanner</h1>
+            <p class="mt-2 text-base md:text-lg text-gray-600">Upload a PDF417 barcode to decode.</p>
+        </header>
+
+        <main class="main-content">
+            <!-- Scanner Wrapper -->
+            <div id="scanner-wrapper" class="card bg-white/70 backdrop-blur-xl p-6 sm:p-8 rounded-2xl shadow-lg w-full transition-all duration-300">
+                <h2 class="text-xl sm:text-2xl font-bold text-center mb-6 text-gray-800">Upload Barcode Image</h2>
+                <label for="file-upload" class="flex flex-col items-center justify-center w-full p-8 text-center bg-gray-50/50 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:bg-white hover:border-blue-500 transition-all duration-300 hover:shadow-inner">
+                    <svg class="w-12 h-12 text-gray-400 mb-3 transition-colors" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                    </svg>
+                    <span class="font-semibold text-gray-700">Click to Upload</span>
+                    <span class="text-sm text-gray-500 mt-1">PNG, JPG, or GIF</span>
+                </label>
+                <input id="file-upload" name="file-upload" type="file" accept="image/*" class="sr-only">
+                <div id="status-message" class="hidden mt-4 text-center font-medium p-3 rounded-lg"></div>
+            </div>
+
+            <!-- Results Section (hidden by default) -->
+            <div id="results-section" class="card bg-white/70 backdrop-blur-xl p-6 sm:p-8 rounded-2xl shadow-lg w-full mt-8 hidden transition-all duration-300">
+                <h2 class="text-xl sm:text-2xl font-bold text-center mb-6 text-gray-800">Scanned Information</h2>
+                <div id="result-form">
+                    <div class="mb-4">
+                        <label for="licenseNumber" class="block text-sm font-medium text-gray-700 mb-1">Document Number</label>
+                        <input type="text" id="licenseNumber" class="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                    </div>
+                     <div class="mb-4">
+                        <label for="fullName" class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                        <input type="text" id="fullName" readonly class="w-full px-4 py-2 bg-gray-200 border border-gray-300 rounded-lg cursor-not-allowed">
+                    </div>
+                    <div class="mb-4">
+                        <label for="sex" class="block text-sm font-medium text-gray-700 mb-1">Gender</label>
+                        <input type="text" id="sex" class="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                    </div>
+                    <div class="mb-4">
+                        <label for="address" class="block text-sm font-medium text-gray-700 mb-1">Address</label>
+                        <input type="text" id="address" class="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                    </div>
+                     <div class="grid sm:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label for="dob" class="block text-sm font-medium text-gray-700 mb-1">Date of Birth</label>
+                            <input type="text" id="dob" class="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                        </div>
+                        <div>
+                            <label for="age" class="block text-sm font-medium text-gray-700 mb-1">Age</label>
+                            <input type="text" id="age" readonly class="w-full px-4 py-2 bg-gray-200 border border-gray-300 rounded-lg cursor-not-allowed">
+                        </div>
+                    </div>
+                     <div class="grid sm:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label for="issueDate" class="block text-sm font-medium text-gray-700 mb-1">Issue Date</label>
+                            <input type="text" id="issueDate" class="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                        </div>
+                        <div>
+                            <label for="expirationDate" class="block text-sm font-medium text-gray-700 mb-1">Expiration Date</label>
+                            <input type="text" id="expirationDate" class="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                        </div>
+                    </div>
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="eyeColor" class="block text-sm font-medium text-gray-700 mb-1">Eye Color</label>
+                            <input type="text" id="eyeColor" class="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                        </div>
+                        <div>
+                            <label for="height" class="block text-sm font-medium text-gray-700 mb-1">Height</label>
+                            <input type="text" id="height" class="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                        </div>
+                    </div>
+                    <input type="hidden" id="firstName"><input type="hidden" id="lastName"><input type="hidden" id="middleName">
+                    <input type="hidden" id="city"><input type="hidden" id="state"><input type="hidden" id="zip">
+                </div>
+
+                <div class="mt-6">
+                    <button id="checkValidityButton" class="w-full bg-gray-800 text-white font-bold py-3 px-4 rounded-lg shadow-md hover:bg-gray-900 transition-transform transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-800">CHECK VALIDITY</button>
+                </div>
+
+                <div id="validity-status" class="hidden mt-6 text-center bg-gray-50/80 p-4 rounded-lg">
+                    <div class="flex flex-col sm:flex-row justify-center items-center gap-4 sm:gap-8 font-semibold">
+                        <span id="expiration-status" class="flex items-center"></span>
+                        <span id="age-status" class="flex items-center"></span>
+                    </div>
+                </div>
+
+                 <div class="mt-6 border-t pt-6">
+                    <button id="resetButton" class="w-full bg-gray-500 text-white font-bold py-3 px-4 rounded-lg shadow-md hover:bg-gray-600 transition-transform transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500">Reset</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // DOM Elements
+            const fileUpload = document.getElementById('file-upload');
+            const statusMessage = document.getElementById('status-message');
+            const checkValidityButton = document.getElementById('checkValidityButton');
+            const validityStatusContainer = document.getElementById('validity-status');
+            const expirationStatusEl = document.getElementById('expiration-status');
+            const ageStatusEl = document.getElementById('age-status');
+            const scannerWrapper = document.getElementById('scanner-wrapper');
+            const resultsSection = document.getElementById('results-section');
+            
+            const resultFields = {
+                firstName: document.getElementById('firstName'), lastName: document.getElementById('lastName'),
+                middleName: document.getElementById('middleName'), fullName: document.getElementById('fullName'),
+                address: document.getElementById('address'), city: document.getElementById('city'),
+                state: document.getElementById('state'), zip: document.getElementById('zip'),
+                licenseNumber: document.getElementById('licenseNumber'), dob: document.getElementById('dob'),
+                age: document.getElementById('age'), sex: document.getElementById('sex'),
+                issueDate: document.getElementById('issueDate'), expirationDate: document.getElementById('expirationDate'),
+                eyeColor: document.getElementById('eyeColor'), height: document.getElementById('height'),
+            };
+
+            const resetButton = document.getElementById('resetButton');
+            
+            let codeReader;
+
+            const AAMVA_FIELD_MAP = {
+                'DCS': 'lastName', 'DCT': 'firstName', 'DAC': 'firstName', 'DAD': 'middleName',
+                'DAG': 'address', 'DAI': 'city', 'DAJ': 'state', 'DAK': 'zip', 'DAQ': 'licenseNumber',
+                'DBB': 'dob', 'DBC': 'sex', 'DBA': 'expirationDate', 'DBD': 'issueDate',
+                'DAY': 'eyeColor', 'DAU': 'height'
+            };
+
+            function initScanner() {
+                codeReader = new ZXing.BrowserPDF417Reader();
+            }
+            
+            function decodeFromFile(file) {
+                 const reader = new FileReader();
+                 reader.onload = (e) => {
+                    const imageUrl = e.target.result;
+                    codeReader.decodeFromImageUrl(imageUrl).then(handleDecodeResult)
+                    .catch(err => {
+                         console.error(err);
+                         setStatus('Could not decode barcode from image. Please try a clearer image.', 'error');
+                         resetApp(false);
+                    });
+                 };
+                 reader.readAsDataURL(file);
+                 setStatus('Decoding barcode...', 'info');
+            }
+            
+            function handleDecodeResult(result) {
+                 const rawData = result.text;
+                 const success = parseAAMVAData(rawData);
+                 if(success) {
+                    setStatus('Barcode decoded successfully!', 'success');
+                    scannerWrapper.classList.add('hidden');
+                    resultsSection.classList.remove('hidden');
+                 }
+            }
+            
+            function parseAAMVAData(data) {
+                clearFields();
+                const lines = data.split('\n').map(line => line.trim());
+                let parsedData = {};
+                const startIndex = lines.findIndex(line => line.includes('ANSI'));
+                if (startIndex === -1) {
+                     setStatus('Invalid or non-AAMVA barcode format.', 'error');
+                     return false;
+                }
+
+                lines.slice(startIndex).forEach(line => {
+                    const code = line.substring(0, 3);
+                    const value = line.substring(3).trim();
+                    if (AAMVA_FIELD_MAP[code]) parsedData[AAMVA_FIELD_MAP[code]] = value;
+                });
+                
+                if (Object.keys(parsedData).length === 0) {
+                    setStatus('Could not extract any data from the barcode.', 'error');
+                    return false;
+                }
+
+                if (parsedData.dob) parsedData.dob = formatDate(parsedData.dob);
+                if (parsedData.expirationDate) parsedData.expirationDate = formatDate(parsedData.expirationDate);
+                if (parsedData.issueDate) parsedData.issueDate = formatDate(parsedData.issueDate);
+                if (parsedData.sex) parsedData.sex = parsedData.sex === '1' ? 'Male' : 'Female';
+                if (parsedData.height) parsedData.height = formatHeight(parsedData.height);
+
+                for (const key in resultFields) {
+                    if (parsedData[key]) resultFields[key].value = parsedData[key];
+                }
+
+                resultFields.fullName.value = [parsedData.firstName, parsedData.middleName, parsedData.lastName].filter(Boolean).join(' ');
+                resultFields.address.value = [parsedData.address, parsedData.city, parsedData.state, parsedData.zip].filter(Boolean).join(', ').replace(/,\s*$/, '');
+                if (parsedData.dob) resultFields.age.value = calculateAge(resultFields.dob.value);
+                validityStatusContainer.classList.add('hidden');
+                return true;
+            }
+
+            function checkValidity() {
+                const expirationDateStr = resultFields.expirationDate.value;
+                const ageStr = resultFields.age.value;
+
+                if (!expirationDateStr || !ageStr) {
+                    setStatus('Scan a license first to check validity.', 'error');
+                    return;
+                }
+                
+                statusMessage.classList.add('hidden');
+                const expirationDate = new Date(expirationDateStr);
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+
+                const isExpired = expirationDate < today;
+                const age = parseInt(ageStr, 10);
+                const isOfAge = age >= 21;
+
+                const checkIconSVG = `<svg class="w-6 h-6 mr-2 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>`;
+                const crossIconSVG = `<svg class="w-6 h-6 mr-2 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>`;
+
+                expirationStatusEl.innerHTML = (isExpired ? crossIconSVG : checkIconSVG) + `<span class="${isExpired ? 'text-red-600' : 'text-gray-700'}">Expires: ${expirationDateStr}</span>`;
+                ageStatusEl.innerHTML = (isOfAge ? checkIconSVG : crossIconSVG) + `<span class="${!isOfAge ? 'text-red-600' : 'text-gray-700'}">Age: ${age}</span>`;
+                validityStatusContainer.classList.remove('hidden');
+            }
+            
+            function calculateAge(dobString) {
+                const birthDate = new Date(dobString);
+                if (isNaN(birthDate.getTime())) return '';
+                const today = new Date();
+                let age = today.getFullYear() - birthDate.getFullYear();
+                const m = today.getMonth() - birthDate.getMonth();
+                if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) age--;
+                return age;
+            }
+
+            function formatHeight(heightStr) {
+                const height = parseInt(heightStr, 10);
+                if (isNaN(height)) return heightStr;
+                return height < 100 ? `${Math.floor(height / 12)}' ${height % 12}"` : `${height} cm`;
+            }
+
+            function formatDate(dateStr) {
+                if (dateStr.length !== 8) return dateStr;
+                // Handles both MMDDYYYY and YYYYMMDD formats
+                const hasCentury = parseInt(dateStr.substring(0, 2)) > 12 || parseInt(dateStr.substring(4, 6)) > 12;
+                const year = hasCentury ? dateStr.substring(0, 4) : dateStr.substring(4, 8);
+                const month = hasCentury ? dateStr.substring(4, 6) : dateStr.substring(0, 2);
+                const day = hasCentury ? dateStr.substring(6, 8) : dateStr.substring(2, 4);
+                return `${month}/${day}/${year}`;
+            }
+
+            function setStatus(message, type) {
+                statusMessage.textContent = message;
+                statusMessage.classList.remove('hidden', 'bg-green-100', 'text-green-800', 'bg-red-100', 'text-red-800', 'bg-blue-100', 'text-blue-800');
+                const typeMap = {
+                    success: ['bg-green-100', 'text-green-800'],
+                    error: ['bg-red-100', 'text-red-800'],
+                    info: ['bg-blue-100', 'text-blue-800']
+                };
+                if (typeMap[type]) {
+                    statusMessage.classList.add(...typeMap[type]);
+                }
+            }
+            
+            function clearFields() {
+                for (const key in resultFields) resultFields[key].value = '';
+            }
+            
+            function resetApp(hideMessage = true) {
+                clearFields();
+                if(hideMessage) statusMessage.classList.add('hidden');
+                validityStatusContainer.classList.add('hidden');
+                fileUpload.value = '';
+                resultsSection.classList.add('hidden');
+                scannerWrapper.classList.remove('hidden');
+            }
+            
+            fileUpload.addEventListener('change', e => e.target.files.length && decodeFromFile(e.target.files[0]));
+            checkValidityButton.addEventListener('click', checkValidity);
+            resetButton.addEventListener('click', () => resetApp(true));
+
+            initScanner();
+        });
+    </script>
+</body>
+</html>
+
